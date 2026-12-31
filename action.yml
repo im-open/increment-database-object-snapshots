@@ -22,6 +22,9 @@ inputs:
   use-plan-guide:
     description: Temporarily add a plan guide to the database that speeds up SMO's per-table metadata query. It is removed when the action finishes.
     default: 'true'
+  remove-orphaned-snapshots:
+    description: Delete snapshot files of incrementally snapshotted object types (tables, views, procedures, functions, sequences, synonyms) whose objects no longer exist in the database or are excluded.
+    default: 'false'
   
 runs:
   using: "composite"
@@ -38,4 +41,5 @@ runs:
         -excludedDbObjects $ExcludedDbObjects `
         -objectsToIncrement '${{ inputs.objects-to-increment }}' `
         -parallelism ${{ inputs.parallelism }} `
-        -usePlanGuide:$${{ inputs.use-plan-guide == 'true' }}
+        -usePlanGuide:$${{ inputs.use-plan-guide == 'true' }} `
+        -removeOrphanedSnapshots:$${{ inputs.remove-orphaned-snapshots == 'true' }}

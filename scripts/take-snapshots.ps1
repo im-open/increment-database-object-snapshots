@@ -5,7 +5,8 @@ param (
     [array]$excludedDbObjects = @(),
     [string]$objectsToIncrement = "[]",
     [int]$parallelism = 4,
-    [bool]$usePlanGuide = $true
+    [bool]$usePlanGuide = $true,
+    [bool]$removeOrphanedSnapshots = $false
 )
 
 . $PSScriptRoot\snapshot-types.ps1
@@ -14,6 +15,7 @@ param (
 . $PSScriptRoot\synonyms.ps1
 . $PSScriptRoot\exception-utilities.ps1
 . $PSScriptRoot\plan-guide.ps1
+. $PSScriptRoot\orphaned-snapshots.ps1
 
 Import-Module SqlServer -MinimumVersion 21.0
 
@@ -104,6 +106,12 @@ foreach ($Type in $AllIncludedTypes) {
     }
 }
 
+if ($removeOrphanedSnapshots) {
+    Write-Host "Removing snapshots of objects that no longer exist."
+    Remove-OrphanedSnapshots -instanceName $instanceName -dbName $dbName -snapshotPath $snapshotPath `
+        -types $IncrementalTypes -excludedSchemas $ExcludedSchemas -excludedObjects $ExcludedObjects
+}
+
 $WorkQueue = [System.Collections.Concurrent.ConcurrentQueue[object]]::new([object[]]($IncrementalWork + $FullWork))
 $Failures = [System.Collections.Concurrent.ConcurrentQueue[object]]::new()
 $WorkerCount = [Math]::Min([Math]::Max($parallelism, 1), $WorkQueue.Count)
@@ -143,6 +151,11 @@ try {
                     }
                     $options.FileName = $item.Path
                     $Objects.Script($options)
+
+                    # SMO creates the file even when it scripts nothing (e.g. system objects).
+                    if ((Get-Item -LiteralPath $item.Path -ErrorAction Ignore).Length -eq 0) {
+                        Remove-Item -LiteralPath $item.Path -ErrorAction Ignore
+                    }
                 }
                 catch {
                     $failures.Enqueue([pscustomobject]@{ ObjectName = $item.ObjectName; Error = $_ })
