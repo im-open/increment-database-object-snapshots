@@ -25,6 +25,9 @@ inputs:
   remove-orphaned-snapshots:
     description: Delete snapshot files of incrementally snapshotted object types (tables, views, procedures, functions, sequences, synonyms) whose objects no longer exist in the database or are excluded.
     default: 'false'
+  fail-on-stale-definitions:
+    description: Fail when a changed view, procedure, function, or trigger still has its old schema or name in its definition (after sp_rename or ALTER SCHEMA TRANSFER). When false these are reported as warnings.
+    default: 'false'
   
 runs:
   using: "composite"
@@ -42,4 +45,5 @@ runs:
         -objectsToIncrement '${{ inputs.objects-to-increment }}' `
         -parallelism ${{ inputs.parallelism }} `
         -usePlanGuide:$${{ inputs.use-plan-guide == 'true' }} `
-        -removeOrphanedSnapshots:$${{ inputs.remove-orphaned-snapshots == 'true' }}
+        -removeOrphanedSnapshots:$${{ inputs.remove-orphaned-snapshots == 'true' }} `
+        -failOnStaleDefinitions:$${{ inputs.fail-on-stale-definitions == 'true' }}

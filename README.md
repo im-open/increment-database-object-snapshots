@@ -52,6 +52,7 @@ GO
 | `parallelism`          | false       | The number of concurrent SQL connections used to script objects. Defaults to `4`.                                                               |
 | `use-plan-guide`       | false       | Temporarily adds a plan guide that speeds up scripting changed tables; removed when the action finishes. Requires `ALTER` on the database. Defaults to `true`. |
 | `remove-orphaned-snapshots` | false  | Deletes table, view, stored procedure, function, sequence, and synonym snapshot files whose objects no longer exist in the database or are excluded. Defaults to `false`. |
+| `fail-on-stale-definitions` | false  | Changed views, procedures, functions, and triggers whose definition still has their old schema or name (after `sp_rename` or `ALTER SCHEMA ... TRANSFER`) are reported as warnings; set to `true` to fail instead. Defaults to `false`. |
 
 **objects-to-increment shape**
 
@@ -109,7 +110,7 @@ jobs:
 
       - name: Increment snapshots
         # You may also reference the major or major.minor version
-        uses: im-open/increment-database-object-snapshots@v1.2.0
+        uses: im-open/increment-database-object-snapshots@v1.2.1
         with:
           db-name: LocalDB
           instance-name: localhost,1433

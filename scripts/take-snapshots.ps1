@@ -6,7 +6,8 @@ param (
     [string]$objectsToIncrement = "[]",
     [int]$parallelism = 4,
     [bool]$usePlanGuide = $true,
-    [bool]$removeOrphanedSnapshots = $false
+    [bool]$removeOrphanedSnapshots = $false,
+    [bool]$failOnStaleDefinitions = $false
 )
 
 . $PSScriptRoot\snapshot-types.ps1
@@ -16,6 +17,7 @@ param (
 . $PSScriptRoot\exception-utilities.ps1
 . $PSScriptRoot\plan-guide.ps1
 . $PSScriptRoot\orphaned-snapshots.ps1
+. $PSScriptRoot\definition-names.ps1
 
 Import-Module SqlServer -MinimumVersion 21.0
 
@@ -28,6 +30,17 @@ $ExcludedObjects = (Get-ExcludedObjects) + $excludedDbObjects
 # $ChangedObjects = Get-ChangedObjects -dbName $dbName -instanceName $instanceName
 $Db = $serverInstance.Databases[$dbName]
 $ParsedObjectsToIncrement = $objectsToIncrement | ConvertFrom-Json
+
+if ($ParsedObjectsToIncrement) {
+    $StaleDefinitions = @(Get-StaleDefinitionNames -instanceName $instanceName -dbName $dbName `
+        -objectsJson (ConvertTo-Json -InputObject @($ParsedObjectsToIncrement) -Compress))
+    foreach ($Stale in $StaleDefinitions) {
+        Write-Host "::$(if ($failOnStaleDefinitions) { 'error' } else { 'warning' })::$($Stale.Type) $($Stale.ObjectName) is still defined as $($Stale.DefinitionName). It was renamed or moved to another schema; re-create it with CREATE OR ALTER under its new name."
+    }
+    if ($failOnStaleDefinitions -and $StaleDefinitions.Count -gt 0) {
+        throw "$($StaleDefinitions.Count) object definition(s) do not match their current schema or name."
+    }
+}
 
 # Incremental items go first: they are the expensive ones, so starting them early shortens the tail.
 $IncrementalWork = [System.Collections.Generic.List[object]]::new()
