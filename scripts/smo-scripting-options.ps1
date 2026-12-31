@@ -1,6 +1,6 @@
 function Get-SmoScriptingOptions {
     $so = New-Object -TypeName "Microsoft.SqlServer.Management.Smo.ScriptingOptions"
-	$so.Encoding = [System.Text.Encoding]::ASCII
+	# $so.Encoding = [System.Text.Encoding]::UTF8 # ignored when setting AnsiFile = 1
 	$so.IncludeIfNotExists = 0
 	$so.SchemaQualify = 1
 	$so.AllowSystemObjects = 0
@@ -17,17 +17,14 @@ function Get-SmoScriptingOptions {
 	$so.XmlIndexes = 1
 	$so.IncludeDatabaseRoleMemberships = 1
 	$so.Permissions = 0
-	$so.AllowSystemObjects = 0
 	$so.AnsiPadding = 1
 	$so.ExtendedProperties = 1
 	$so.SchemaQualifyForeignKeysReferences = 1
 	$so.ScriptSchema = 1
-	$so.ScriptBatchTerminator = 1
 	$so.IncludeHeaders = 0
 	$so.DriAll = 1
 	$so.ToFileOnly = 1
 	$so.AppendToFile = 0
-	$so.IncludeDatabaseRoleMemberships = 1
 	$so.IncludeScriptingParametersHeader = 0
 	$so.ScriptOwner = 1
 

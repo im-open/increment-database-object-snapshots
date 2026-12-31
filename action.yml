@@ -16,6 +16,12 @@ inputs:
     description: A comma separated list of db object names to exclude from the snapshots.
   objects-to-increment:
     description: A json string containing the list of database objects to take snapshots of.
+  parallelism:
+    description: The number of concurrent SQL connections used to script objects.
+    default: '4'
+  use-plan-guide:
+    description: Temporarily add a plan guide to the database that speeds up SMO's per-table metadata query. It is removed when the action finishes.
+    default: 'true'
   
 runs:
   using: "composite"
@@ -30,4 +36,6 @@ runs:
         -instanceName "${{ inputs.instance-name }}" `
         -snapshotPath "${{ inputs.snapshot-path }}" `
         -excludedDbObjects $ExcludedDbObjects `
-        -objectsToIncrement '${{ inputs.objects-to-increment }}'
+        -objectsToIncrement '${{ inputs.objects-to-increment }}' `
+        -parallelism ${{ inputs.parallelism }} `
+        -usePlanGuide:$${{ inputs.use-plan-guide == 'true' }}
